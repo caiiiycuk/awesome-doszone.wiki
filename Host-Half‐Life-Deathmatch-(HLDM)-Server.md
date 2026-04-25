@@ -83,6 +83,10 @@ docker compose up -d
 - HLDM server data is built into the image — no volumes or extra downloads are required.
 - Server auto-restarts after successful certificate renewal.
 
+## Mods
+
+[Anfit mods](https://cdn.dos.zone/hldm/hldm_anfit_addons.rar) for HLDM Server: metatmod + latest bots + amxx
+
 ## Links
 
 - Docker Hub: https://hub.docker.com/r/gadelinokz/dos.zone-hldm
