@@ -85,7 +85,7 @@ docker compose up -d
 
 ## Mods
 
-[Anfit mods](https://cdn.dos.zone/hldm/hldm_anfit_addons.rar) for HLDM Server: metatmod + latest bots + amxx
+[Anfit mods](https://cdn.dos.zone/hldm/hldm_anfit_addons.2.rar) for HLDM Server: metatmod + latest bots + amxx
 
 ## Links
 
