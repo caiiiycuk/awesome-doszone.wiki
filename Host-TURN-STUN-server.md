@@ -133,7 +133,7 @@ ulimit -n
 
 ## Quick start
 
-### 1. Download our [dzcoturn](https://cdn.dos.zone/dzcoturn.4.zip) and unpack it
+### 1. Download our [dzcoturn](https://cdn.dos.zone/dzcoturn.5.zip) and unpack it
 
 ### 2. Open firewall ports
 
@@ -219,6 +219,10 @@ All settings are in the `.env` file:
 | `PUBLIC_IP`        | VPS public IP (auto-detected if empty)                                                                                               | *(auto)*     |
 | `PUBLISH_URL`      | URL to POST iceServers + traffic JSON to (empty = disabled)                                                                          | *(empty)*    |
 | `PUBLISH_INTERVAL` | Seconds between iceServers publications                                                                                              | `60`         |
+| `PUBLISH_LABEL`    | Optional label added to published JSON for backend-side identification                                                               | *(empty)*    |
+| `PUBLISH_MAX_TRAFFIC_GB` | Optional maximum traffic value in GB added to published JSON                                                                    | *(empty)*    |
+
+
 
 
 ### Published JSON format
