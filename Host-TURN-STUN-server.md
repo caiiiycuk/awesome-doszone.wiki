@@ -220,6 +220,7 @@ All settings are in the `.env` file:
 | `PUBLISH_URL`      | URL to POST iceServers + traffic JSON to (empty = disabled)                                                                          | *(empty)*    |
 | `PUBLISH_INTERVAL` | Seconds between iceServers publications                                                                                              | `60`         |
 | `PUBLISH_LABEL`    | Optional label added to published JSON for backend-side identification                                                               | *(empty)*    |
+| `PUBLISH_FLAG`     | Optional flag added to published JSON                                                                                                | *(empty)*    |
 | `PUBLISH_MAX_TRAFFIC_GB` | Optional maximum traffic value in GB added to published JSON                                                                    | *(empty)*    |
 
 
