@@ -133,7 +133,7 @@ ulimit -n
 
 ## Quick start
 
-### 1. Download our [dzcoturn](https://cdn.dos.zone/dzcoturn.5.zip) and unpack it
+### 1. Download our [dzcoturn](https://cdn.dos.zone/dzcoturn.6.zip) and unpack it
 
 ### 2. Open firewall ports
 
