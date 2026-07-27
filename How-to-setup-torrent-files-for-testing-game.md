@@ -7,3 +7,5 @@
 ```
 4. Start the app from target domain (OPFS is per domain)
 5. Upload data using one of allowed methods
+
+**Use OPFS Explorer extensions to check that data correctly populated.**
