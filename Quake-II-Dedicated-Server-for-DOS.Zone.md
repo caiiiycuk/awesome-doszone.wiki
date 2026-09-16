@@ -42,6 +42,13 @@ docker compose up -d
 Open the [lobby](https://dos.zone/mp/?lobby=q2) and join your server.
 
 <details>
+<summary>Multiple servers</summary>
+
+Give each server a separate `NET_SERVER_NAME` and `container_name`. If they share one `compose.yaml`, use different service names instead of `q2-openffa`.
+
+</details>
+
+<details>
 <summary>Alternative: docker run (Bash)</summary>
 
 Replace `yourname` here too.
@@ -77,7 +84,7 @@ To change the mod or game mode, take the image, `MODE`, `MAP` and `MAPLIST` from
 | `q2ded-openffa` | `ffa` | `q2dm1` | `openffa_v1` |
 | `q2ded-yamagictf` | `ctf` | `q2ctf1` | `ctf_classic_v1` |
 
-Duel has two players; others can spectate. Give each server its own service name, container name and `NET_SERVER_NAME`.
+Duel has two players; others can spectate.
 
 [All settings](#environment-variables) · [Map lists](#map-lists) · [DMFLAGS and voting masks](#flags)
 
