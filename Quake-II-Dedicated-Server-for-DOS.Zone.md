@@ -1,10 +1,18 @@
+# Quake II Dedicated Server for DOS.Zone
+
+English | [Русский](https://github.com/caiiiycuk/awesome-doszone/wiki/%D0%92%D1%8B%D0%B4%D0%B5%D0%BB%D0%B5%D0%BD%D0%BD%D1%8B%D0%B9-%D1%81%D0%B5%D1%80%D0%B2%D0%B5%D1%80-Quake-II-%D0%B4%D0%BB%D1%8F-DOS.Zone)
+
 Docker images for hosting Zigock, OpenTDM, OpenFFA and Yamagi CTF servers in the [DOS.Zone lobby](https://dos.zone/mp/?lobby=q2).
 
-Requires a Linux x86-64 server and Docker. Game files are included; no domain, certificate or volume setup is needed.
+Requires a Linux x86-64 server and Docker Engine. The Compose example also requires the Docker Compose plugin (`docker compose version`). Game files are included; no domain, certificate or volume setup is needed.
 
 ## Quick Start (docker run)
 
-**`NET_SERVER_NAME` must be unique across DOS.Zone servers.** Replace `yourname` in the example with your own identifier.
+**Keep the `room.q2ded.` prefix in `NET_SERVER_NAME`.** Replace only `yourname` in `room.q2ded.yourname.openffa`, for example `room.q2ded.alice.openffa`. The full identifier must be unique across DOS.Zone servers; give each server instance its own identifier. The `q2ded` part tells the lobby which game to use.
+
+Use only English letters, digits, dots, underscores and hyphens; at most 117 characters in total. No spaces or Cyrillic. Set the name players see separately with `HOSTNAME`.
+
+For remote administration, generate a password with `openssl rand -hex 24` and put it in the empty `RCON_PASSWORD` value in your chosen example. Leave it empty to keep RCON disabled. This is an administrator password, not a password for players joining the server.
 
 ```bash
 docker run -d --name q2-openffa \
@@ -13,6 +21,7 @@ docker run -d --name q2-openffa \
   --log-opt max-size=10m --log-opt max-file=3 \
   -e NET_SERVER_NAME=room.q2ded.yourname.openffa \
   -e 'HOSTNAME=My OpenFFA Server' \
+  -e 'RCON_PASSWORD=' \
   -e RUN_ROOM_AGENT=1 \
   -e STATUS_EXTENDED=1 \
   -e MODE=ffa -e MAP=q2dm1 -e MAPLIST=openffa_v1 \
@@ -24,7 +33,14 @@ Open the [Quake II lobby](https://dos.zone/mp/?lobby=q2), find your server and j
 
 ## Recommended: Docker Compose
 
-Save as `compose.yaml`. This is an alternative to the `docker run` example.
+Use a separate directory for this server:
+
+```bash
+mkdir -p q2-openffa
+cd q2-openffa
+```
+
+Save the following as `compose.yaml` in that directory. Run subsequent `docker compose` commands from the same directory. This is an alternative to the `docker run` example; choose one.
 
 ```yaml
 services:
@@ -44,6 +60,7 @@ services:
     environment:
       NET_SERVER_NAME: room.q2ded.yourname.openffa
       HOSTNAME: My OpenFFA Server
+      RCON_PASSWORD: ""
       RUN_ROOM_AGENT: "1"
       STATUS_EXTENDED: "1"
       MODE: ffa
@@ -76,7 +93,7 @@ All images below use the prefix `ghcr.io/doszoner/` and tag `:latest`.
 | `q2ded-openffa` | `ffa` | `q2dm1` | `openffa_v1` |
 | `q2ded-yamagictf` | `ctf` | `q2ctf1` | `ctf_classic_v1` |
 
-Duel has two playing slots; extra connections can spectate. For multiple servers, use different container names.
+Duel has two playing slots; extra connections can spectate. For multiple servers, use different `NET_SERVER_NAME` values and container names (and different service names if they share a Compose file).
 
 ## Network
 
@@ -87,11 +104,31 @@ Use host networking as shown; opening only UDP 27910 is not sufficient for brows
 ## Logs and Status
 
 ```bash
+docker ps -a --filter name=q2-openffa
 docker logs --tail 100 q2-openffa
 docker exec q2-openffa cat /data/status.json
 ```
 
-If startup waits for `rtc.json`, check the room-agent logs and outbound connectivity.
+If the server does not appear:
+
+- **Container exits or keeps restarting:** check the log for invalid settings. Spaces or Cyrillic in `NET_SERVER_NAME` are rejected at startup.
+- **Startup waits for `rtc.json`:** check the room-agent messages in the same log and outbound connectivity.
+- **Server runs but is missing from the lobby:** check that `NET_SERVER_NAME` starts with `room.q2ded.`, is unique, and `RUN_ROOM_AGENT=1`. Check logs for publication or alias-registration errors. A local `status.json` alone does not prove that publication succeeded.
+
+After correcting environment variables, recreate the container as described below; `docker restart` does not apply edited Compose settings.
+
+Before inviting players, join through the lobby, enter the map and send a chat message with another player connected. A running container and a visible card are only the first checks.
+
+## Remote Administration (RCON)
+
+Set `RCON_PASSWORD` before starting the container. Once connected to your server, open the Quake II console and enter:
+
+```text
+rcon_password YOUR_GENERATED_PASSWORD
+rcon status
+```
+
+Replace `YOUR_GENERATED_PASSWORD` with the server's password. `rcon status` lists connected clients. Use a password without spaces; the hexadecimal password generated above also avoids shell, YAML and console quoting problems. Keep it out of screenshots, shared configs and logs.
 
 ## Stop and Update
 
@@ -120,8 +157,9 @@ Set with `-e NAME=value` in Docker or under `environment:` in Compose. Defaults 
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `NET_SERVER_NAME` | `room.q2ded.q2dm1.spb` | Server identifier used by DOS.Zone. |
+| `NET_SERVER_NAME` | `room.q2ded.q2dm1.spb` | Unique server identifier. Keep `room.q2ded.` and change the suffix; see Quick Start. Do not use the shared default. |
 | `HOSTNAME` | Container hostname | Display name; set explicitly. Does not need to be unique. |
+| `RCON_PASSWORD` | Empty (disabled) | Administrator password for remote console commands; see [RCON](#remote-administration-rcon). |
 | `MODE` | Mod-dependent | Values in the table above. OpenTDM: `tdm`; OpenFFA: `ffa`; Yamagi: `ctf`; Zigock: normally FFA. |
 | `MAP` | `q2dm1`; Yamagi: `q2ctf1` | Initial map name, without `.bsp`. |
 | `MAPLIST` | Mod-dependent | Rotation preset; see [map lists](#map-lists). |
@@ -144,8 +182,7 @@ Use `0` or `1` for boolean options.
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `NOSTDIN` | `1` | `1`: disable console input; `0`: enable, with Docker `-i` or Compose `stdin_open: true`. |
-| `RCON_PASSWORD` | Unset | Optional RCON password; keep private. |
+| `NOSTDIN` | `1` | `1`: disable console input; `0`: enable. For attach/detach, use Docker `-it` or Compose `stdin_open: true` and `tty: true`. |
 | `NET_PEER_SERVER` | `wss://net.js-dos.com:444` | Signaling URL. Use a compatible `wss://` endpoint; `ws://` is unencrypted. |
 | `GAME` | Packaged mod | Leave unchanged. Zigock: `3zb2`; OpenTDM: `opentdm`; OpenFFA: `openffa`; Yamagi: `ctf`. |
 | `VPS_DEDICATED_NAME` | Engine hostname | Override the status/lobby name, not the in-game name. |
@@ -259,10 +296,10 @@ Add decimal values together. Default: `17408 = 1024 + 16384` (force respawn + qu
 | Decimal bit | Constant | Meaning / qualification |
 | --- | --- | --- |
 | 1 | DF_NO_HEALTH | Remove health pickups |
-| 2 | DF_NO_ITEMS | Remove the affected powerup/item pickups |
+| 2 | DF_NO_ITEMS | Remove powerup pickups |
 | 4 | DF_WEAPONS_STAY | Weapons stay |
 | 8 | DF_NO_FALLING | Disable falling damage |
-| 16 | DF_INSTANT_ITEMS | Immediately use applicable picked-up items |
+| 16 | DF_INSTANT_ITEMS | Use powerups immediately on pickup |
 | 32 | DF_SAME_LEVEL | Stay on the current level; overrides ordinary rotation |
 | 64 | DF_SKINTEAMS | Skin teams; cleared by current mode initialization |
 | 128 | DF_MODELTEAMS | Model teams; cleared by current mode initialization |
@@ -274,7 +311,7 @@ Add decimal values together. Default: `17408 = 1024 + 16384` (force respawn + qu
 | 8192 | DF_INFINITE_AMMO | Infinite ammo rules |
 | 16384 | DF_QUAD_DROP | Drop remaining quad on death |
 | 32768 | DF_FIXED_FOV | Fixed field of view |
-| 65536 | DF_QUADFIRE_DROP | Quad-fire drop, when that powerup/build path applies |
+| 65536 | DF_QUADFIRE_DROP | Drop remaining Quad Fire on death |
 | 131072 | DF_NO_MINES | No effect in Zigock |
 | 262144 | DF_NO_STACK_DOUBLE | No effect in Zigock |
 | 524288 | DF_NO_NUKES | No effect in Zigock |
@@ -287,7 +324,7 @@ Add decimal values together. Default: `17408 = 1024 + 16384` (force respawn + qu
 
 Voting uses the console cvar `g_vote_mask`, not an environment variable. Defaults: OpenTDM `-1`, OpenFFA `511`; `0` disables ordinary voting. Add bits for the chosen mod; command/admin restrictions still apply.
 
-For console access, set `NOSTDIN=0` and Docker `-i` or Compose `stdin_open: true`. Attach with `docker attach --sig-proxy=false q2-openffa`; detach with **Ctrl-P, Ctrl-Q**. Console changes may reset on recreation.
+For console access, set `NOSTDIN=0` and Docker `-it`, or both `stdin_open: true` and `tty: true` in Compose. Attach with `docker attach --sig-proxy=false q2-openffa`; detach with **Ctrl-P, Ctrl-Q**. Startup settings such as `g_vote_mask` are reapplied on every server start; console changes are not persistent.
 
 ### OpenTDM
 
