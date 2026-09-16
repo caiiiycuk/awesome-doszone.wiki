@@ -42,6 +42,13 @@ docker compose up -d
 Откройте [лобби](https://dos.zone/mp/?lobby=q2) и подключитесь к своему серверу.
 
 <details>
+<summary>Несколько серверов</summary>
+
+Для каждого сервера задайте отдельный `NET_SERVER_NAME` и `container_name`. Если описываете их в одном `compose.yaml`, используйте разные имена сервисов вместо `q2-openffa`.
+
+</details>
+
+<details>
 <summary>Альтернатива: docker run (Bash)</summary>
 
 Здесь тоже замените `yourname`.
@@ -77,7 +84,7 @@ docker run -d --name q2-openffa \
 | `q2ded-openffa` | `ffa` | `q2dm1` | `openffa_v1` |
 | `q2ded-yamagictf` | `ctf` | `q2ctf1` | `ctf_classic_v1` |
 
-В дуэли играют двое, остальные могут наблюдать. Каждому серверу задайте своё имя сервиса, имя контейнера и `NET_SERVER_NAME`.
+В дуэли играют двое, остальные могут наблюдать.
 
 [Все настройки](#переменные-окружения) · [Списки карт](#списки-карт) · [DMFLAGS и маски голосования](#флаги)
 
