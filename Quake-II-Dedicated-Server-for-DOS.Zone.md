@@ -199,6 +199,18 @@ Keep RTC files and passwords out of shared logs.
 - [DOS.Zone Quake II lobby](https://dos.zone/mp/?lobby=q2)
 - [Docker images](https://github.com/doszoner?tab=packages)
 
+## Support
+
+- [DOS.Zone Technical Support](https://t.me/doszonemp/14247)
+- [DOS.Zone Quake 2/3: Arena](https://t.me/doszonemp/14381)
+
+When reporting a problem, include:
+
+- The Docker image and tag (or digest), mod and game mode.
+- Your server's `NET_SERVER_NAME`, what happens and how to reproduce it.
+- The time of the problem and your time zone; browser and OS if it concerns connecting or playing.
+- A relevant excerpt from the container log.
+
 ## Map Lists
 
 `MAPLIST` accepts preset names, not paths. Defaults: Zigock `q2dmx`, OpenTDM TDM `classic_tdm_v1`, OpenTDM Duel `duel_v1`, OpenFFA `openffa_v1`, Yamagi `ctf_classic_v1`. Non-Zigock targets accept only their listed preset.
