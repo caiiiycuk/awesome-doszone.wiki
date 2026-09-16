@@ -33,8 +33,6 @@ services:
       FRAGLIMIT: "30"
 ```
 
-**Windows:** use Docker Desktop 4.34+ with Linux containers and turn on **Settings → Resources → Network → Enable host networking** ([details](https://docs.docker.com/engine/network/drivers/host/#docker-desktop)). Image platform: `linux/amd64`.
-
 From the folder containing the file:
 
 ```bash
