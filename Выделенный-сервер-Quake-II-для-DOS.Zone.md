@@ -199,6 +199,18 @@ docker compose up -d q2-openffa
 - [Лобби Quake II на DOS.Zone](https://dos.zone/mp/?lobby=q2)
 - [Docker-образы](https://github.com/doszoner?tab=packages)
 
+## Поддержка
+
+- [DOS.Zone Техническая поддержка](https://t.me/doszonemp/14247)
+- [DOS.Zone Quake 2/3: Arena](https://t.me/doszonemp/14381)
+
+При обращении укажите:
+
+- Docker-образ и тег или digest, мод и режим игры.
+- `NET_SERVER_NAME` своего сервера, что происходит и как повторить проблему.
+- Время проблемы и часовой пояс; браузер и ОС, если проблема связана с подключением или игрой.
+- Фрагмент лога контейнера по теме обращения, предварительно удалив пароли и токены. Не прикладывайте `rtc.json` и полный конфиг с секретами.
+
 ## Списки карт
 
 `MAPLIST` принимает имя готового списка, а не путь к файлу. По умолчанию: Zigock `q2dmx`, OpenTDM TDM `classic_tdm_v1`, OpenTDM Duel `duel_v1`, OpenFFA `openffa_v1`, Yamagi `ctf_classic_v1`. Кроме Zigock, моды принимают только указанные для них списки.
