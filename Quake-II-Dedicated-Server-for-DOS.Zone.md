@@ -111,13 +111,6 @@ The backup contains your configs, maps and highscores. Restore only your own cha
 
 After editing `compose.yaml`, run `docker compose up -d` to apply the settings. For `docker run`, stop and back up the container as above, pull the new image, remove the old container and repeat the launch command.
 
-<details>
-<summary>Restoring files and choosing a version</summary>
-
-Restore your files to their original paths under `/data`, with write access for UID/GID `65532:65532`. To keep a specific release, replace `:latest` in the image name with its version tag.
-
-</details>
-
 ## If the Server Does Not Appear in the Lobby
 
 ```bash
