@@ -25,6 +25,9 @@ services:
       RCON_PASSWORD: ""
       RUN_ROOM_AGENT: "1"
       STATUS_EXTENDED: "1"
+      NET_UDP: "1"
+      NET_UDP_BIND: "0.0.0.0"
+      PORT: "27910"
       MODE: ffa
       MAP: q2dm1
       MAPLIST: openffa_v1
@@ -39,12 +42,14 @@ services:
 docker compose up -d
 ```
 
-Откройте [лобби](https://dos.zone/mp/?lobby=q2) и подключитесь к своему серверу.
+Браузер: откройте [лобби](https://dos.zone/mp/?lobby=q2) и подключитесь к своему серверу.
+
+Клиент Quake II: введите в консоли `connect SERVER_PUBLIC_IP:27910`, заменив `SERVER_PUBLIC_IP` публичным IPv4-адресом сервера. Порт `27910/UDP` должен быть доступен извне.
 
 <details>
 <summary>Несколько серверов</summary>
 
-Для каждого сервера задайте отдельный `NET_SERVER_NAME` и `container_name`. Если описываете их в одном `compose.yaml`, используйте разные имена сервисов вместо `q2-openffa`.
+Для каждого сервера задайте отдельный `NET_SERVER_NAME`, `container_name` и `PORT`. Если описываете их в одном `compose.yaml`, используйте разные имена сервисов вместо `q2-openffa`.
 
 </details>
 
@@ -63,6 +68,7 @@ docker run -d --name q2-openffa \
   -e 'RCON_PASSWORD=' \
   -e RUN_ROOM_AGENT=1 \
   -e STATUS_EXTENDED=1 \
+  -e NET_UDP=1 -e NET_UDP_BIND=0.0.0.0 -e PORT=27910 \
   -e MODE=ffa -e MAP=q2dm1 -e MAPLIST=openffa_v1 \
   -e MAXCLIENTS=12 -e TIMELIMIT=15 -e FRAGLIMIT=30 \
   ghcr.io/doszoner/q2ded-openffa:latest
@@ -156,7 +162,9 @@ docker exec q2-openffa cat /data/status.json
 | `CAPTURELIMIT` | `0` | Лимит захватов флага в CTF; `0` снимает ограничение. Используйте только с настройками CTF из таблицы выше. |
 | `DMFLAGS` | `17408` | Только Zigock; десятичная битовая маска, включая 0. См. [флаги](#флаги). |
 | `SKILL` | `9` | Сложность ботов Zigock: 0–4. Значение по умолчанию `9` соответствует уровню 4. |
-| `PORT` | `27910` | Оставьте значение по умолчанию; WebRTC не принимает подключения через этот порт. |
+| `NET_UDP` | `0` | `1`: включить прямые UDP-подключения из установленного клиента наряду с WebRTC. |
+| `NET_UDP_BIND` | `127.0.0.1` | Локальный IPv4-адрес для приёма подключений; `0.0.0.0` — все IPv4-интерфейсы. Используется при `NET_UDP=1`. |
+| `PORT` | `27910` | UDP-порт для установленного клиента при `NET_UDP=1` (1–65535); не порт подключения WebRTC. |
 | `TIMEOUT` | `90` | Сколько секунд сервер ждёт ответа клиента перед отключением. |
 | `RUN_ROOM_AGENT` | Zigock: `1`; остальные: `0` | `1`: показывать сервер в DOS.Zone и получать параметры подключения. `0`: использовать существующий непустой `rtc.json`. |
 | `STATUS_EXTENDED` | `0` | `1`: подробные данные `q2` в `status.json`; `0`: только базовые данные. |

@@ -25,6 +25,9 @@ services:
       RCON_PASSWORD: ""
       RUN_ROOM_AGENT: "1"
       STATUS_EXTENDED: "1"
+      NET_UDP: "1"
+      NET_UDP_BIND: "0.0.0.0"
+      PORT: "27910"
       MODE: ffa
       MAP: q2dm1
       MAPLIST: openffa_v1
@@ -39,12 +42,14 @@ From the folder containing the file:
 docker compose up -d
 ```
 
-Open the [lobby](https://dos.zone/mp/?lobby=q2) and join your server.
+Browser: open the [lobby](https://dos.zone/mp/?lobby=q2) and join your server.
+
+Quake II client: enter `connect SERVER_PUBLIC_IP:27910` in the console, replacing `SERVER_PUBLIC_IP` with the server's public IPv4 address. Port `27910/UDP` must be reachable from the internet.
 
 <details>
 <summary>Multiple servers</summary>
 
-Give each server a separate `NET_SERVER_NAME` and `container_name`. If they share one `compose.yaml`, use different service names instead of `q2-openffa`.
+Give each server a separate `NET_SERVER_NAME`, `container_name` and `PORT`. If they share one `compose.yaml`, use different service names instead of `q2-openffa`.
 
 </details>
 
@@ -63,6 +68,7 @@ docker run -d --name q2-openffa \
   -e 'RCON_PASSWORD=' \
   -e RUN_ROOM_AGENT=1 \
   -e STATUS_EXTENDED=1 \
+  -e NET_UDP=1 -e NET_UDP_BIND=0.0.0.0 -e PORT=27910 \
   -e MODE=ffa -e MAP=q2dm1 -e MAPLIST=openffa_v1 \
   -e MAXCLIENTS=12 -e TIMELIMIT=15 -e FRAGLIMIT=30 \
   ghcr.io/doszoner/q2ded-openffa:latest
@@ -156,7 +162,9 @@ Set values under `environment:` in the Compose file or with `-e NAME=value` in `
 | `CAPTURELIMIT` | `0` | CTF capture limit; `0` disables. Use only with the CTF settings above. |
 | `DMFLAGS` | `17408` | Zigock only; decimal bitmask, including 0. See [flags](#flags). |
 | `SKILL` | `9` | Zigock bot difficulty: 0–4. The default `9` uses level 4. |
-| `PORT` | `27910` | Leave at its default; WebRTC does not accept connections through this port. |
+| `NET_UDP` | `0` | `1`: enable direct native UDP connections alongside WebRTC. |
+| `NET_UDP_BIND` | `127.0.0.1` | Local IPv4 bind address; `0.0.0.0` listens on all IPv4 interfaces. Used when `NET_UDP=1`. |
+| `PORT` | `27910` | Native UDP port when `NET_UDP=1` (1–65535); not the WebRTC connection port. |
 | `TIMEOUT` | `90` | Seconds without a client response before disconnecting it. |
 | `RUN_ROOM_AGENT` | Zigock: `1`; others: `0` | `1`: publish the server in DOS.Zone and obtain connection settings. `0`: use an existing non-empty `rtc.json`. |
 | `STATUS_EXTENDED` | `0` | `1`: include detailed `q2` data in `status.json`; `0`: basic status only. |
