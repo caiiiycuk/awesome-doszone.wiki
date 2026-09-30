@@ -24,7 +24,6 @@ services:
       HOSTNAME: My OpenFFA Server
       RCON_PASSWORD: ""
       RUN_ROOM_AGENT: "1"
-      STATUS_EXTENDED: "1"
       NET_UDP: "1"
       NET_UDP_BIND: "0.0.0.0"
       PORT: "27910"
@@ -67,7 +66,6 @@ docker run -d --name q2-openffa \
   -e 'HOSTNAME=My OpenFFA Server' \
   -e 'RCON_PASSWORD=' \
   -e RUN_ROOM_AGENT=1 \
-  -e STATUS_EXTENDED=1 \
   -e NET_UDP=1 -e NET_UDP_BIND=0.0.0.0 -e PORT=27910 \
   -e MODE=ffa -e MAP=q2dm1 -e MAPLIST=openffa_v1 \
   -e MAXCLIENTS=12 -e TIMELIMIT=15 -e FRAGLIMIT=30 \
@@ -167,7 +165,6 @@ Set values under `environment:` in the Compose file or with `-e NAME=value` in `
 | `PORT` | `27910` | Native UDP port when `NET_UDP=1` (1–65535); not the WebRTC connection port. |
 | `TIMEOUT` | `90` | Seconds without a client response before disconnecting it. |
 | `RUN_ROOM_AGENT` | Zigock: `1`; others: `0` | `1`: publish the server in DOS.Zone and obtain connection settings. `0`: use an existing non-empty `rtc.json`. |
-| `STATUS_EXTENDED` | `0` | `1`: include detailed `q2` data in `status.json`; `0`: basic status only. |
 | `VPS_DEDICATED_COUNTRY` | Unset | Server country code in lowercase, e.g. `ru`, `de`, `us`. |
 
 Numeric launch parameters take whole numbers.
@@ -184,7 +181,7 @@ Numeric launch parameters take whole numbers.
 | `GAME` | Packaged mod | Leave unchanged. Zigock: `3zb2`; OpenTDM: `opentdm`; OpenFFA: `openffa`; Yamagi: `ctf`. |
 | `VPS_DEDICATED_NAME` | Engine hostname | Override the status/lobby name, not the in-game name. |
 | `VPS_DEDICATED_IMAGE` | Unset | Image URL for maps without a built-in thumbnail. |
-| `VPS_DEDICATED_GAMETYPE` | Unset | Legacy category: `1` Duel, `2` FFA, `3` TDM, `4` CTF. Extended status sets this automatically; Zigmode omits it. |
+| `VPS_DEDICATED_GAMETYPE` | Unset | Legacy category: `1` Duel, `2` FFA, `3` TDM, `4` CTF. The `q2` block in `status.json` sets this automatically; Zigmode omits it. |
 | `Q2_RUNTIME_DIR` | `/data` | Runtime directory; must exist and be writable by the user with UID 65532. |
 | `BASEDIR` | `/data` | Resource root with `baseq2` and the mod directory. |
 | `LD_LIBRARY_PATH` | `/app` | Library search path; normally leave unchanged. |

@@ -24,7 +24,6 @@ services:
       HOSTNAME: My OpenFFA Server
       RCON_PASSWORD: ""
       RUN_ROOM_AGENT: "1"
-      STATUS_EXTENDED: "1"
       NET_UDP: "1"
       NET_UDP_BIND: "0.0.0.0"
       PORT: "27910"
@@ -67,7 +66,6 @@ docker run -d --name q2-openffa \
   -e 'HOSTNAME=My OpenFFA Server' \
   -e 'RCON_PASSWORD=' \
   -e RUN_ROOM_AGENT=1 \
-  -e STATUS_EXTENDED=1 \
   -e NET_UDP=1 -e NET_UDP_BIND=0.0.0.0 -e PORT=27910 \
   -e MODE=ffa -e MAP=q2dm1 -e MAPLIST=openffa_v1 \
   -e MAXCLIENTS=12 -e TIMELIMIT=15 -e FRAGLIMIT=30 \
@@ -167,7 +165,6 @@ docker exec q2-openffa cat /data/status.json
 | `PORT` | `27910` | UDP-порт для установленного клиента при `NET_UDP=1` (1–65535); не порт подключения WebRTC. |
 | `TIMEOUT` | `90` | Сколько секунд сервер ждёт ответа клиента перед отключением. |
 | `RUN_ROOM_AGENT` | Zigock: `1`; остальные: `0` | `1`: показывать сервер в DOS.Zone и получать параметры подключения. `0`: использовать существующий непустой `rtc.json`. |
-| `STATUS_EXTENDED` | `0` | `1`: подробные данные `q2` в `status.json`; `0`: только базовые данные. |
 | `VPS_DEDICATED_COUNTRY` | Не задано | Код страны сервера строчными буквами, например `ru`, `de`, `us`. |
 
 Числовые параметры запуска задаются целыми числами.
@@ -184,7 +181,7 @@ docker exec q2-openffa cat /data/status.json
 | `GAME` | Мод из образа | Оставьте без изменений. Zigock: `3zb2`; OpenTDM: `opentdm`; OpenFFA: `openffa`; Yamagi: `ctf`. |
 | `VPS_DEDICATED_NAME` | Название сервера в движке | Заменяет название в статусе и лобби, но не в игре. |
 | `VPS_DEDICATED_IMAGE` | Не задано | Ссылка на изображение для карт без встроенной миниатюры. |
-| `VPS_DEDICATED_GAMETYPE` | Не задано | Категория для прежнего формата статуса: `1` Duel, `2` FFA, `3` TDM, `4` CTF. Расширенный статус определяет её автоматически; для Zigmode она не указывается. |
+| `VPS_DEDICATED_GAMETYPE` | Не задано | Категория для прежнего формата статуса: `1` Duel, `2` FFA, `3` TDM, `4` CTF. Блок `q2` в `status.json` задаёт её автоматически; для Zigmode она не указывается. |
 | `Q2_RUNTIME_DIR` | `/data` | Рабочий каталог; должен существовать и быть доступен для записи пользователю с UID 65532. |
 | `BASEDIR` | `/data` | Корневой каталог ресурсов с `baseq2` и каталогом мода. |
 | `LD_LIBRARY_PATH` | `/app` | Путь поиска библиотек; обычно менять не нужно. |
