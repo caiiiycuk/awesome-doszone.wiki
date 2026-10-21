@@ -133,7 +133,7 @@ ulimit -n
 
 ## Quick start
 
-### 1. Download our [dzcoturn](https://cdn.dos.zone/dzcoturn.7.zip) and unpack it
+### 1. Download our [dzcoturn](https://cdn.dos.zone/dzcoturn.8.zip) and unpack it
 
 ### 2. Open firewall ports
 
@@ -185,6 +185,19 @@ docker compose logs coturn --tail 50
 
 Visit `https://your-domain:8000/` in a browser to open the latency test page.
 
+### 5. Enable capacity publication (new servers only)
+
+The server also reports how many TURN allocations it uses, so DOS.Zone can avoid sending players to a full server. This report stays disabled until you initialize the capacity state once. Run it only for a server that has never published capacity before (a new install, or an upgrade from dzcoturn.7 or older):
+
+```bash
+docker compose stop coturn
+docker compose run --rm --no-deps --entrypoint python3 coturn \
+  /usr/local/bin/publisher.py --initialize-new-identity
+docker compose up -d
+```
+
+The command refuses to run if the state file already exists. Do not delete the `coturn-data` volume or the state file to "reset" it: if the state is lost, ICE servers and traffic are still published, but capacity stays disabled.
+
 ## Manual setup (without init.sh)
 
 ```bash
@@ -219,8 +232,9 @@ All settings are in the `.env` file:
 | `TOTAL_QUOTA`      | Maximum concurrent TURN allocations across the server                                                                                | `9000`        |
 | `USER_QUOTA`       | Maximum concurrent TURN allocations for one REST username                                                                            | `128`        |
 | `PUBLIC_IP`        | VPS public IP (auto-detected if empty)                                                                                               | *(auto)*     |
-| `PUBLISH_URL`      | URL to POST iceServers + traffic JSON to (empty = disabled)                                                                          | *(empty)*    |
-| `PUBLISH_INTERVAL` | Seconds between iceServers publications                                                                                              | `60`         |
+| `PUBLISH_URL`      | HTTPS URL to POST iceServers, traffic, and capacity JSON to (empty = disabled)                                                        | *(empty)*    |
+| `PUBLISH_INTERVAL` | Legacy setting, ignored. JSON is published every 5 seconds.                                                                          | `5`          |
+| `ADMISSION_LIMIT`  | Optional. Allocations at which the server is reported as full. Must not exceed `TOTAL_QUOTA`. Default is 90% of `TOTAL_QUOTA`.       | *(unset)*    |
 | `PUBLISH_LABEL`    | Optional label added to published JSON for backend-side identification                                                               | *(empty)*    |
 | `PUBLISH_FLAG`     | Optional flag added to published JSON                                                                                                | *(empty)*    |
 | `PUBLISH_MAX_TRAFFIC_GB` | Optional maximum traffic value in GB added to published JSON                                                                    | *(empty)*    |
@@ -230,7 +244,7 @@ All settings are in the `.env` file:
 
 ### Published JSON format
 
-When `PUBLISH_URL` is set, the entrypoint POSTs the following JSON every `PUBLISH_INTERVAL` seconds:
+When `PUBLISH_URL` is set, the container POSTs the following JSON every 5 seconds:
 
 ```json
 {
@@ -250,6 +264,8 @@ When `PUBLISH_URL` is set, the entrypoint POSTs the following JSON every `PUBLIS
 ```
 
 The `traffic` object reports total bytes relayed by coturn (received + sent), tracked via coturn's built-in prometheus metrics. Counters reset at midnight (daily) and on the 1st of each month. Stats persist across container restarts via the `coturn-data` volume.
+
+After the capacity state is initialized (see Quick start step 5), the JSON also has a `capacity` object, for example `{"version":1,"state":"known","realm":"turn.example.com","observedAtMs":1792584000000,"used":7,"totalLimit":9000,"admissionLimit":8100}`. When fresh metrics are not available, it is `{"version":1,"state":"unknown","realm":"turn.example.com","blockedThroughMs":...}`. Without initialized state the field is omitted. The values come from coturn metrics on `127.0.0.1:9641`, which are not reachable from outside.
 
 The published `turnSecret` is intended for a trusted backend. Do not cache and serve the same generated `username`/`credential` pair to all browsers unless `USER_QUOTA` is sized for all concurrent allocations using that shared username. The safer production pattern is to mint a fresh REST username per client/session request.
 
@@ -415,7 +431,8 @@ docker compose up -d --force-recreate coturn
 - **Rate limiting**: The `/ping` endpoint is rate-limited to 10 req/s per IP with a burst of 20
 - **HSTS**: Strict-Transport-Security header is set on the HTTPS ping endpoint
 - **No CLI**: The coturn admin CLI is disabled
-- **Session limits**: Per-user quota of 32 concurrent allocations, 600 total
+- **Session limits**: `USER_QUOTA` concurrent allocations per user (default 128), `TOTAL_QUOTA` in total (default 9000)
+- **Metrics**: The coturn Prometheus endpoint listens only on `127.0.0.1:9641`
 
 ### Additional recommendations
 
@@ -454,10 +471,10 @@ coturn-certbot    running
 
 ### Live session count
 
-Coturn logs every allocation. Count active TURN sessions:
+Coturn exports the number of active TURN allocations as a metric on the host:
 
 ```bash
-docker compose logs coturn --since 5m 2>&1 | grep -c "allocation created"
+curl -s http://127.0.0.1:9641/metrics | grep '^turn_quota_used'
 ```
 
 ### Bandwidth monitoring
@@ -550,6 +567,17 @@ docker run --rm -v coturn-docker_certbot-certs:/certs -v $(pwd):/backup \
 If you lose the certificates, simply re-run `./init.sh` — certbot will issue new ones.
 
 ## Updating
+
+### Upgrade from an older dzcoturn
+
+Download the new [dzcoturn](https://cdn.dos.zone/dzcoturn.8.zip) and unpack it over the existing directory. Your `.env` is kept (it is not in the archive); local edits to other files, for example `turnserver.conf.template`, are overwritten. Then rebuild and restart:
+
+```bash
+docker compose build --pull
+docker compose up -d
+```
+
+If the server was running dzcoturn.7 or older, enable capacity publication once as described in Quick start step 5.
 
 ### Update coturn and nginx images
 
