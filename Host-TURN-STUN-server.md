@@ -150,7 +150,7 @@ If you use Digital Ocean's cloud firewall, create equivalent inbound rules there
 
 ### 3. Run the init script
 
-****PUBLISH_URL must be https://cloud.js-dos.com/gulp to work properly****
+****PUBLISH_URL must be https://cloud.dos.zone/gulp to work properly****
 
 **For testing** (uses Let's Encrypt staging server, no rate limits):
 
