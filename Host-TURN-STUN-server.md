@@ -58,6 +58,13 @@ TURN relays large volumes of UDP traffic. The default kernel settings are too co
 
 ### Apply tunings (run as root)
 
+Load conntrack before applying its settings, and arrange for it to load at boot before systemd applies sysctl files:
+
+```bash
+modprobe nf_conntrack
+printf 'nf_conntrack\n' > /etc/modules-load.d/coturn-conntrack.conf
+```
+
 ```bash
 cat >> /etc/sysctl.d/99-coturn.conf << 'EOF'
 # ── UDP buffer sizes ──────────────────────────────────────────────
@@ -75,8 +82,7 @@ net.core.netdev_budget     = 600
 net.core.netdev_max_backlog = 8192
 
 # ── Conntrack ─────────────────────────────────────────────────────
-# Each TURN allocation creates conntrack entries. Default 65536 is
-# too low for heavy relay usage.
+# The kernel default varies by host. This limit is separate from TURN quota.
 net.netfilter.nf_conntrack_max = 262144
 
 # ── Ephemeral port range ──────────────────────────────────────────
@@ -96,6 +102,36 @@ EOF
 
 sysctl --system
 ```
+
+### Verify conntrack capacity
+
+Conntrack tracks network flows for the host firewall and NAT, including UDP and local connections. Its entries are not TURN allocations: an allocation can involve several flows, and entries can remain after traffic stops. `TOTAL_QUOTA` does not set this kernel limit.
+
+Verify the running values, even if `/etc/sysctl.d/99-coturn.conf` already contains the setting:
+
+```bash
+sysctl net.netfilter.nf_conntrack_count net.netfilter.nf_conntrack_max
+```
+
+The effective maximum should be `262144` after applying the configuration above. This is a starting ceiling, not a measured safe TURN capacity. Raising it does not allocate the whole table immediately, but occupied entries consume kernel memory. Monitor the count and available memory under normal traffic, and adjust the limit for the host.
+
+If the count reaches the maximum, the kernel can drop packets for new flows. Check for this message:
+
+```bash
+dmesg | grep 'nf_conntrack: table full'
+```
+
+Exhaustion can cause TURN/STUN failures, timeouts on local `127.0.0.1:9641/metrics`, and failed publisher requests. A fresh capacity report may appear briefly and then become `null` when its 15-second validity expires or an unknown update arrives. Do not fix this by deleting capacity state or extending its validity.
+
+If the running limit is still lower than the configured value, load the module and apply only this setting without restarting coturn:
+
+```bash
+modprobe nf_conntrack
+sysctl -w net.netfilter.nf_conntrack_max=262144
+sysctl net.netfilter.nf_conntrack_count net.netfilter.nf_conntrack_max
+```
+
+Do not lower a higher limit already configured for the host. Keep both the module loading file and the sysctl setting for persistence, and verify the running value again after the next planned reboot. Flushing conntrack or restarting Docker is not required for this change and can interrupt active connections.
 
 ### Raise file descriptor limits
 
@@ -660,3 +696,10 @@ docker compose logs -f
 - `docker compose ps` shows "unhealthy"
 - For coturn: check if port 3478 is reachable — `docker compose exec coturn turnutils_stunclient localhost`
 - For nginx: check config — `docker compose exec nginx nginx -t`
+
+**Capacity alternates between an object and `null`**
+
+- Check `docker compose logs --since 2m coturn` for `ice-publisher: cycle failed`.
+- Check local metrics with `curl --max-time 2 -fsS http://127.0.0.1:9641/metrics`.
+- Compare `nf_conntrack_count` with `nf_conntrack_max` and inspect kernel logs as described in "Verify conntrack capacity". A full table can prevent even local metrics requests from connecting.
+- If conntrack has spare capacity, investigate metrics freshness and publisher connectivity separately. HTTP 200 alone does not prove that a fresh known capacity snapshot was accepted.
