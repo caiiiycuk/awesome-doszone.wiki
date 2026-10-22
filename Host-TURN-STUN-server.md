@@ -133,7 +133,7 @@ ulimit -n
 
 ## Quick start
 
-### 1. Download our [dzcoturn](https://cdn.dos.zone/dzcoturn.8.zip) and unpack it
+### 1. Download our [dzcoturn](https://github.com/caiiiycuk/WebRTC-NET/releases/download/v1.1.2/dzcoturn.8.zip) and unpack it
 
 ### 2. Open firewall ports
 
