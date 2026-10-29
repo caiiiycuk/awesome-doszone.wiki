@@ -169,7 +169,7 @@ ulimit -n
 
 ## Quick start
 
-### 1. Download our [dzcoturn](https://github.com/caiiiycuk/WebRTC-NET/releases/download/v1.1.2/dzcoturn.8.zip) and unpack it
+### 1. Download our [dzcoturn](https://github.com/caiiiycuk/WebRTC-NET/releases/download/v1.1.2/dzcoturn.9.zip) and unpack it
 
 ### 2. Open firewall ports
 
@@ -252,7 +252,7 @@ docker compose up -d
 
 ## Configuration
 
-**Only for advanced user, the `.env.example` is already configured properly! In any case PUBLISH_URL must be https://cloud.js-dos.com/gulp to work properly**
+**Only for advanced user, the `.env.example` is already configured properly! In any case PUBLISH_URL must be https://cloud.dos.zone/gulp to work properly**
 
 All settings are in the `.env` file:
 
@@ -606,14 +606,23 @@ If you lose the certificates, simply re-run `./init.sh` — certbot will issue n
 
 ### Upgrade from an older dzcoturn
 
-Download the new [dzcoturn](https://cdn.dos.zone/dzcoturn.8.zip) and unpack it over the existing directory. Your `.env` is kept (it is not in the archive); local edits to other files, for example `turnserver.conf.template`, are overwritten. Then rebuild and restart:
+Download the new [dzcoturn](https://github.com/caiiiycuk/WebRTC-NET/releases/download/v1.1.2/dzcoturn.9.zip) and unpack it over the existing directory. Your `.env` is kept (it is not in the archive); local edits to other files, for example `turnserver.conf.template`, are overwritten. Make sure `.env` has exactly `PUBLISH_URL=https://cloud.dos.zone/gulp`, then rebuild and restart:
 
 ```bash
+grep PUBLISH_URL .env
 docker compose build --pull
 docker compose up -d
 ```
 
-If the server was running dzcoturn.7 or older, enable capacity publication once as described in Quick start step 5.
+If the server was running dzcoturn.7 or older, enable capacity publication once as described in Quick start step 5. Upgrading from dzcoturn.8 needs no initialization, even if `PUBLISH_URL` changed from `cloud.js-dos.com` to `cloud.dos.zone`: since dzcoturn.9 the capacity history belongs to the domain, not to the publish URL. Do not delete the `coturn-data` volume or the state file.
+
+Since dzcoturn.9 the publisher is supervised by the container: if it exits, the log shows `publisher exited with status N; restarting in 5 seconds` and it starts again without restarting `turnserver`. Verify after the upgrade:
+
+```bash
+docker compose logs --since 1m coturn | grep -E 'ice-publisher|publisher exited'
+```
+
+Expect about 12 `ice-publisher: HTTP 200` lines per minute and no `publisher exited` lines.
 
 ### Update coturn and nginx images
 
