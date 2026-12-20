@@ -1,5 +1,13 @@
 [English](https://github.com/caiiiycuk/awesome-doszone/wiki/Quake-III-Dedicated-Server-for-DOS.Zone) | Русский
 
+Команды ниже запускают сервер Quake III без модов (**stock**). Все три декабрьских образа сообщают число подключённых людей. С 20 декабря 2026 года `docker pull ghcr.io/doszoner/q3ded` без тега и с тегом `:latest` загружает декабрьский stock. Прежняя версия по умолчанию — `20260920-29517a4`. Чтобы при следующей загрузке получить ту же версию, закрепите её тег.
+
+| Сервер | Опубликованный образ | Настройка |
+|---|---|---|
+| Stock | `ghcr.io/doszoner/q3ded:20261220-human-count-stock` | [Запуск](#запуск) |
+| [CPMA](https://github.com/doszoner/q3-dedicated-handbook/blob/main/cpma/README.md) | `ghcr.io/doszoner/q3ded:20261220-human-count-cpma` | В конфигурации CPMA обязателен `NET_PEER_SERVER`. |
+| [OSP](https://github.com/doszoner/q3-dedicated-handbook/blob/main/osp/README.md) | `ghcr.io/doszoner/q3ded:20261220-human-count-osp` | Используйте конфигурацию OSP. Вход по UDP проверен. 20 декабря 2026 года браузерный клиент v38 был недоступен. |
+
 ## Запуск
 
 Сохраните пример как `compose.yaml`. Замените `yourserver` уникальным именем: латинские буквы, цифры, `.`, `_` или `-`, без пробелов. **Префикс `room.q3ded.` оставьте.** Название сервера задайте в `HOSTNAME`.
@@ -7,7 +15,7 @@
 ```yaml
 services:
   q3ded:
-    image: ghcr.io/doszoner/q3ded:20260920-29517a4
+    image: ghcr.io/doszoner/q3ded:20261220-human-count-stock
     container_name: q3ded-ffa
     network_mode: host
     restart: unless-stopped
@@ -39,7 +47,7 @@ volumes:
 Из папки с файлом:
 
 ```bash
-docker compose up -d
+docker compose up -d --no-deps q3ded
 ```
 
 Откройте [лобби](https://dos.zone/mp/?lobby=q3) и подключитесь к своему серверу.
@@ -67,7 +75,7 @@ docker run -d --name q3ded-ffa \
   -e MODE=ffa -e MAP=q3dm17 \
   -e MAXCLIENTS=6 -e TIMELIMIT=20 -e FRAGLIMIT=30 \
   -v q3run:/data/run -v q3home:/data/home \
-  ghcr.io/doszoner/q3ded:20260920-29517a4
+  ghcr.io/doszoner/q3ded:20261220-human-count-stock
 ```
 
 </details>
@@ -89,36 +97,81 @@ docker run -d --name q3ded-ffa \
 
 ## Остановка и обновление
 
-Остановка:
+Чтобы просто остановить сервер, выполните `docker stop -t 20 q3ded-ffa`.
+
+**Далее описано обновление только для stock.** Для CPMA и OSP используйте образы соответствующего мода. Подставьте имена своего контейнера и сервиса. Сохраните прежний файл Compose или команду запуска.
+
+До загрузки образа проверьте оба тома и сохраните ID образа работающего контейнера и его ссылки в реестре.
 
 ```bash
-docker stop -t 20 q3ded-ffa
+docker inspect q3ded-ffa --format '{{.Config.Image}} {{range .Mounts}}{{.Name}}={{.Destination}} {{end}}' &&
+  old=$(docker inspect --type container -f '{{.Image}}' q3ded-ffa) &&
+  saved=$(mktemp -d ./q3ded-rollback.XXXXXXXX) &&
+  docker image inspect "$old" --format '{{.Id}}{{println}}{{range .RepoDigests}}{{println .}}{{end}}' > "$saved/image.txt" &&
+  echo "$saved/image.txt" && cat "$saved/image.txt"
 ```
 
-Для обновления выберите тег на [странице образа](https://github.com/users/doszoner/packages/container/package/q3ded) и замените `image:` в `compose.yaml`. Для каждой резервной копии выбирайте новую папку:
+Первая строка `image.txt` — локальный ID. Для отката нужна полная строка, которая начинается с `ghcr.io/doszoner/q3ded@sha256:`. Если такой строки нет, **до обновления** сохраните локальный образ командой `docker image save -o "$saved/stock.tar" "$old"`. Убедитесь, что команда завершилась успешно.
+
+Сохраните прежние тома `run` и `home`. У двух примеров имена томов разные. При ошибке остановитесь и выясните причину. **Не выполняйте `docker compose down -v`** при обновлении. Эта команда удаляет тома. Для stock, CPMA и OSP используйте отдельные тома.
+
+**Переходите с сентябрьского stock `20260920-29517a4`?** Без `MAP` и списка карт дуэль теперь начинается на `ztn3tourney1`, командный бой — на `q3dm6`. Чтобы сохранить прежнюю стартовую карту для любого из этих режимов, задайте `MAP` со значением `q3dm17`.
+
+### Compose
+
+В прежнем проекте замените только значение `image:` на образ stock из примера. Сохраните имя проекта и файл Compose. Команды проверяют соответствие сервиса и контейнера, скачивают образ, затем останавливают только `q3ded`, создают резервную копию домашнего каталога в новой папке и пересоздают сервис.
 
 ```bash
-docker stop -t 20 q3ded-ffa
-docker cp q3ded-ffa:/data/home ./q3ded-home-backup
-docker compose pull
-docker compose up -d
+cid=$(docker inspect --type container -f '{{.Id}}' q3ded-ffa) &&
+  test "$cid" = "$(docker compose ps -aq q3ded)" &&
+  docker compose pull q3ded &&
+  backup=$(mktemp -d ./q3ded-home.XXXXXXXX) &&
+  docker compose stop -t 20 q3ded &&
+  docker cp "$cid:/data/home/." "$backup/" &&
+  docker compose up -d --no-deps --pull never q3ded
 ```
 
-Том `home` сохраняет конфиги и журналы. Команда `docker compose down -v` удаляет тома.
+### docker run
 
-После изменения `compose.yaml` выполните `docker compose up -d`, чтобы применить настройки.
-
-Если запускали через `docker run`, остановите сервер и сделайте копию теми же командами, скачайте выбранный образ, удалите остановленный контейнер командой `docker rm q3ded-ffa` и повторите запуск с новым тегом и прежними томами.
-
-## Если сервер не появился в лобби
+В прежней команде `docker run` замените тег stock и оставьте оба именованных тома. Скачайте образ и сделайте резервную копию.
 
 ```bash
-docker ps -a --filter name=q3ded-ffa
+docker pull ghcr.io/doszoner/q3ded:20261220-human-count-stock &&
+  backup=$(mktemp -d ./q3ded-home.XXXXXXXX) &&
+  docker stop -t 20 q3ded-ffa &&
+  docker cp q3ded-ffa:/data/home/. "$backup/"
+```
+
+Проверьте копию в `$backup`. Только после успешного копирования удалите остановленный контейнер командой `docker rm q3ded-ffa` и выполните подготовленную команду запуска. Если копирование не удалось, сохраните прежний контейнер. Его можно запустить командой `docker start q3ded-ffa`.
+
+### Откат
+
+Сентябрьский образ по умолчанию может обращаться к публичным мастер-серверам Quake III. Он игнорирует `PUBLISH_Q3_MASTER=0`. Если такие обращения недопустимы, не запускайте его с доступом к сети.
+
+Верните прежние настройки и имена томов. В `image:` или команде запуска укажите сохранённую ссылку `ghcr.io/doszoner/q3ded@sha256:…` целиком. Загрузите образ по этой ссылке до остановки текущего сервера. Загрузка по `latest` или без тега не гарантирует возврата прежней версии.
+
+Для локальной копии задайте `saved` по пути к папке с архивом и `old` по ID из `image.txt`. Выполните `docker image load -i "$saved/stock.tar"`, затем `docker image tag "$old" "q3ded-rollback:${old#sha256:}"`. Укажите этот локальный тег и пропустите загрузку из реестра.
+
+Пересоздайте только этот сервис командой `docker compose up -d --no-deps --pull never q3ded`. Для `docker run` остановите и удалите только обновлённый контейнер, затем повторите прежнюю команду с восстановленным образом и `--pull=never`. Сверьте ID запущенного образа с сохранённым.
+
+## Проверка работающего сервера
+
+```bash
+docker inspect q3ded-ffa --format '{{.Config.Image}} {{.Image}} {{.State.StartedAt}}'
 docker logs --tail 100 q3ded-ffa
+docker exec q3ded-ffa grep -E '^(profile|browser_version)=' /app/runtime-manifest.txt
+docker exec q3ded-ffa stat -c %y /data/run/status.json
 docker exec q3ded-ffa cat /data/run/status.json
 ```
 
-Посмотрите ошибки в журнале. Убедитесь, что `NET_SERVER_NAME` начинается с `room.q3ded.`, не занят другим сервером и не оканчивается на `p` — признак приватной комнаты. Оставьте `RUN_ROOM_AGENT=1`.
+Дождитесь загрузки карты. Проверьте, что файл статуса обновился после запуска контейнера и в нём указана нужная карта. В манифесте декабрьского stock должны быть `profile=stock` и `browser_version=37`. В браузере может загрузиться более новый клиент.
+
+- `onlineUsers` показывает число занятых слотов, включая ботов.
+- `humanPlayers` показывает число людей, включая игроков по UDP. Число `0` означает, что людей нет. Если поля нет, число людей неизвестно. На пустом сервере оба счётчика равны нулю.
+
+Решение о входе принимает игровой сервер. Hub обновляется отдельно. В версии Hub с поддержкой нового поля `—` означает, что число людей неизвестно, а `6+` — что известны как минимум шесть человек и часть комнат не передала данные.
+
+Если сервер не появился в лобби, проверьте журнал и оставьте `RUN_ROOM_AGENT=1`. Убедитесь, что `NET_SERVER_NAME` уникально, начинается с `room.q3ded.` и не заканчивается на `p` (признак приватной комнаты).
 
 ## Поддержка
 
@@ -139,12 +192,13 @@ docker exec q3ded-ffa cat /data/run/status.json
 | `NET_SERVER_NAME` | Обязательно             | Уникальный идентификатор сервера, до 117 символов. Префикс `room.q3ded.` оставьте. |
 | `HOSTNAME`        | `NET_SERVER_NAME`       | Название сервера для игроков.                                                      |
 | `MODE`            | `ffa`                   | `ffa`, `duel`, `tdm`, `ctf`.                                                       |
-| `MAP`             | `q3dm17`; CTF: `q3ctf1` | Имя карты из образа, без расширения. Регистр важен.                                |
+| `MAP`             | FFA: `q3dm17`, Duel: `ztn3tourney1`, TDM: `q3dm6`, CTF: `q3ctf1` | Имя карты из образа, без расширения. Регистр важен.                                |
 | `MAXCLIENTS`      | `8`; дуэль: `2`         | Максимум подключений, включая наблюдателей: 2–26.                                  |
 | `TIMELIMIT`       | `15`                    | Минуты с начала раунда, даже на пустом сервере. `0` снимает ограничение.           |
 | `FRAGLIMIT`       | `30`                    | Фраги для завершения матча. `0` снимает ограничение.                               |
 | `CAPTURELIMIT`    | `8`                     | Лимит захватов флага в CTF. `0` снимает ограничение.                               |
 | `PORT`            | `27960`                 | Отдельный свободный порт для каждого сервера на одной машине.                      |
+| `NATIVE_UDP`      | `0`                     | `1` включает прямой UDP. Одного `PORT` недостаточно. Откройте выбранный UDP-порт в firewall. |
 | `RUN_ROOM_AGENT`  | `1`                     | Оставьте `1` для публикации сервера в DOS.Zone и получения настроек подключения.   |
 
 Числовые параметры задаются целыми числами.
@@ -153,18 +207,4 @@ docker exec q3ded-ffa cat /data/run/status.json
 
 ## Карты
 
-Укажите в `MAP` имя из таблицы с учётом регистра. Для CTF нужна карта CTF.
-
-Для смены карты измените `MAP` и выполните `docker compose up -d`; игрокам понадобится подключиться заново. Автоматической ротации карт и голосований нет.
-
-<details>
-<summary>Все 34 карты из образа</summary>
-
-| Группа               | Карты                                                                                                                                                                                                                                                                                                                    |
-|----------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Остальные карты (26) | `aim_map`, `crossfire`, `estatica`, `hub3aeroq3`, `lsdm1`, `lun3dm4`, `lun3dm5`, `morpheusx`, `oxodm1`, `oxodm6`, `pom_bots`, `pro-q3tourney7`, `q3_q2dm1`, `q3dm1`, `q3dm6`, `q3dm7`, `q3dm13`, `q3dm17`, `q3pong2`, `q3tourney2`, `q3tourney3`, `q3tourney6`, `reqapartament`, `rustgrad`, `ts_q3dm13`, `ztn3tourney1` |
-| Карты CTF (8)        | `13vast`, `Facer2d`, `q3ctf1`, `q3ctf2`, `q3ctf3`, `q3ctf4`, `simple-ctf1`, `simpsons_q3`                                                                                                                                                                                                                                |
-
-Для FFA, дуэли и TDM подходят карты из обеих строк.
-
-</details>
+Список карт образа можно прочитать командой `docker exec q3ded-ffa cat /app/maps.txt`. Регистр имени важен. Для CTF нужна карта CTF. Без списка сервер запускается на `MAP` или карте режима по умолчанию и повторяет её. Путь к списку по умолчанию — `/data/maplist.txt`, его можно изменить через `Q3_MAPLIST`. При подключении списка уберите `MAP` или задайте в нём первую карту списка. Несовпадение мешает запуску. Список из одной карты повторяет её. Список из двух и более карт включает ротацию. При старте и рестарте контейнера сервер начинает с первой карты списка. Подробнее в [рецепте ротации](https://github.com/doszoner/q3-dedicated-handbook/blob/main/recipes/rotation.md).
