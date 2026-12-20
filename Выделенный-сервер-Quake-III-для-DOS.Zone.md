@@ -1,10 +1,10 @@
 [English](https://github.com/caiiiycuk/awesome-doszone/wiki/Quake-III-Dedicated-Server-for-DOS.Zone) | Русский
 
-Команды ниже запускают сервер Quake III без модов (**stock**). Все три декабрьских образа сообщают число подключённых людей. С 20 декабря 2026 года `docker pull ghcr.io/doszoner/q3ded` без тега и с тегом `:latest` загружает декабрьский stock. Прежняя версия по умолчанию — `20260920-29517a4`. Чтобы при следующей загрузке получить ту же версию, закрепите её тег.
+Команды ниже запускают сервер Quake III без модов (**stock**). Все три образа сообщают число подключённых людей. Используйте тег из таблицы. Без тега или с `:latest` при следующей загрузке можно получить другую версию stock.
 
 | Сервер | Опубликованный образ | Настройка |
 |---|---|---|
-| Stock | `ghcr.io/doszoner/q3ded:20261220-human-count-stock` | [Запуск](#запуск) |
+| Stock | `ghcr.io/doszoner/q3ded:20261220-map-bots-stock` | [Запуск](#запуск) |
 | [CPMA](https://github.com/doszoner/q3-dedicated-handbook/blob/main/cpma/README.md) | `ghcr.io/doszoner/q3ded:20261220-human-count-cpma` | В конфигурации CPMA обязателен `NET_PEER_SERVER`. |
 | [OSP](https://github.com/doszoner/q3-dedicated-handbook/blob/main/osp/README.md) | `ghcr.io/doszoner/q3ded:20261220-human-count-osp` | Используйте конфигурацию OSP. Вход по UDP проверен. 20 декабря 2026 года браузерный клиент v38 был недоступен. |
 
@@ -15,7 +15,7 @@
 ```yaml
 services:
   q3ded:
-    image: ghcr.io/doszoner/q3ded:20261220-human-count-stock
+    image: ghcr.io/doszoner/q3ded:20261220-map-bots-stock
     container_name: q3ded-ffa
     network_mode: host
     restart: unless-stopped
@@ -75,7 +75,7 @@ docker run -d --name q3ded-ffa \
   -e MODE=ffa -e MAP=q3dm17 \
   -e MAXCLIENTS=6 -e TIMELIMIT=20 -e FRAGLIMIT=30 \
   -v q3run:/data/run -v q3home:/data/home \
-  ghcr.io/doszoner/q3ded:20261220-human-count-stock
+  ghcr.io/doszoner/q3ded:20261220-map-bots-stock
 ```
 
 </details>
@@ -91,7 +91,7 @@ docker run -d --name q3ded-ffa \
 | Командный бой  | `tdm`  | `q3dm6`      | `6`               |
 | Захват флага   | `ctf`  | `q3ctf1`     | `6`               |
 
-Для CTF также задайте `FRAGLIMIT: "0"` и `CAPTURELIMIT: "8"`. Боты отключены.
+Для CTF также задайте `FRAGLIMIT: "0"` и `CAPTURELIMIT: "8"`. Боты по умолчанию выключены. В stock их можно [назначить по картам](#боты-по-картам).
 
 [Все настройки](#переменные-окружения) · [Карты](#карты)
 
@@ -136,7 +136,7 @@ cid=$(docker inspect --type container -f '{{.Id}}' q3ded-ffa) &&
 В прежней команде `docker run` замените тег stock и оставьте оба именованных тома. Скачайте образ и сделайте резервную копию.
 
 ```bash
-docker pull ghcr.io/doszoner/q3ded:20261220-human-count-stock &&
+docker pull ghcr.io/doszoner/q3ded:20261220-map-bots-stock &&
   backup=$(mktemp -d ./q3ded-home.XXXXXXXX) &&
   docker stop -t 20 q3ded-ffa &&
   docker cp q3ded-ffa:/data/home/. "$backup/"
@@ -164,7 +164,7 @@ docker exec q3ded-ffa stat -c %y /data/run/status.json
 docker exec q3ded-ffa cat /data/run/status.json
 ```
 
-Дождитесь загрузки карты. Проверьте, что файл статуса обновился после запуска контейнера и в нём указана нужная карта. В манифесте декабрьского stock должны быть `profile=stock` и `browser_version=37`. В браузере может загрузиться более новый клиент.
+Дождитесь загрузки карты. Проверьте, что файл статуса обновился после запуска контейнера и в нём указана нужная карта. В манифесте stock должны быть `profile=stock` и `browser_version=37`. В браузере может загрузиться более новый клиент.
 
 - `onlineUsers` показывает число занятых слотов, включая ботов.
 - `humanPlayers` показывает число людей, включая игроков по UDP. Число `0` означает, что людей нет. Если поля нет, число людей неизвестно. На пустом сервере оба счётчика равны нулю.
@@ -193,6 +193,7 @@ docker exec q3ded-ffa cat /data/run/status.json
 | `HOSTNAME`        | `NET_SERVER_NAME`       | Название сервера для игроков.                                                      |
 | `MODE`            | `ffa`                   | `ffa`, `duel`, `tdm`, `ctf`.                                                       |
 | `MAP`             | FFA: `q3dm17`, Duel: `ztn3tourney1`, TDM: `q3dm6`, CTF: `q3ctf1` | Имя карты из образа, без расширения. Регистр важен.                                |
+| `Q3_BOTS` | `0` | При `1` нужны [назначения по картам](#боты-по-картам) в `/data/map-bots.txt`. |
 | `MAXCLIENTS`      | `8`; дуэль: `2`         | Максимум подключений, включая наблюдателей: 2–26.                                  |
 | `TIMELIMIT`       | `15`                    | Минуты с начала раунда, даже на пустом сервере. `0` снимает ограничение.           |
 | `FRAGLIMIT`       | `30`                    | Фраги для завершения матча. `0` снимает ограничение.                               |
@@ -208,3 +209,11 @@ docker exec q3ded-ffa cat /data/run/status.json
 ## Карты
 
 Список карт образа можно прочитать командой `docker exec q3ded-ffa cat /app/maps.txt`. Регистр имени важен. Для CTF нужна карта CTF. Без списка сервер запускается на `MAP` или карте режима по умолчанию и повторяет её. Путь к списку по умолчанию — `/data/maplist.txt`, его можно изменить через `Q3_MAPLIST`. При подключении списка уберите `MAP` или задайте в нём первую карту списка. Несовпадение мешает запуску. Список из одной карты повторяет её. Список из двух и более карт включает ротацию. При старте и рестарте контейнера сервер начинает с первой карты списка. Подробнее в [рецепте ротации](https://github.com/doszoner/q3-dedicated-handbook/blob/main/recipes/rotation.md).
+
+## Боты по картам
+
+Предыдущий образ `20261220-human-count-stock` игнорирует `Q3_BOTS`. В [рецепте stock и примере Compose](https://github.com/doszoner/q3-dedicated-handbook/blob/main/recipes/stock-bots.md) используется тот же образ stock, что и выше. Сохраните свой проект и тома. В примере выше нет интерактивной консоли. Чтобы пользоваться `docker attach q3ded-ffa`, перед пересозданием задайте сервису `q3ded` параметры `stdin_open: true` и `tty: true`.
+
+Задайте `Q3_BOTS: "1"`, подключите `./map-bots.txt:/data/map-bots.txt:ro` и впишите в файл, например, `q3dm17 Sarge Visor` для FFA. Ротацию по-прежнему задаёт `maplist.txt`. На карте без строки ботов нет. В Duel оставьте не меньше трёх публичных мест и назначьте одного бота. Второй человек имеет приоритет даже во время загрузки или наблюдения. При изменении режима, вместимости, закрытых мест или назначений пересоздайте контейнер. Проверьте фактический ID образа, затем выполните в консоли сервера `mapbots` и `status`. Для выхода нажмите Ctrl-P, затем Ctrl-Q.
+
+Для Chronic используйте `prepare-bots.py` из образа и строку `chronic eminem dre`. Держите оригинал вне каталога карт. Если совместимая карта уже установлена, подключите только подготовленные каталоги публичных и частных данных ботов. Штатным ботам обновление браузерного клиента не требуется. Для авторских моделей владельцу сайта нужно отдельно выпустить совместимый клиент. До обновления браузер может отклонить пакет модели. Проверьте разрешение на обработку и раздачу материалов. В образе авторского комплекта нет. Для отключения задайте `Q3_BOTS: "0"`, снимите подключения ботов и пересоздайте контейнер с прежними томами.

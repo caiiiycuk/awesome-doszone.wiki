@@ -1,10 +1,10 @@
 English | [Русский](https://github.com/caiiiycuk/awesome-doszone/wiki/%D0%92%D1%8B%D0%B4%D0%B5%D0%BB%D0%B5%D0%BD%D0%BD%D1%8B%D0%B9-%D1%81%D0%B5%D1%80%D0%B2%D0%B5%D1%80-Quake-III-%D0%B4%D0%BB%D1%8F-DOS.Zone)
 
-The commands below start a **stock** Quake III server. All three December images report how many people are connected. Since 20 December 2026, `docker pull ghcr.io/doszoner/q3ded` and an explicit `:latest` select December stock. The previous default was `20260920-29517a4`. Pin a version to avoid surprises on the next pull.
+The commands below start a **stock** Quake III server. All three images report how many people are connected. Use the versioned tag shown below. An untagged pull or `:latest` can select a different stock version later.
 
 | Server | Published image | Setup |
 |---|---|---|
-| Stock | `ghcr.io/doszoner/q3ded:20261220-human-count-stock` | [Start](#start) |
+| Stock | `ghcr.io/doszoner/q3ded:20261220-map-bots-stock` | [Start](#start) |
 | [CPMA](https://github.com/doszoner/q3-dedicated-handbook/blob/main/cpma/README.md) | `ghcr.io/doszoner/q3ded:20261220-human-count-cpma` | The CPMA configuration requires `NET_PEER_SERVER`. |
 | [OSP](https://github.com/doszoner/q3-dedicated-handbook/blob/main/osp/README.md) | `ghcr.io/doszoner/q3ded:20261220-human-count-osp` | Use the OSP configuration. Native UDP was tested. The v38 browser client was unavailable on 20 December 2026. |
 
@@ -15,7 +15,7 @@ Save this example as `compose.yaml`. Replace `yourserver` with a unique name usi
 ```yaml
 services:
   q3ded:
-    image: ghcr.io/doszoner/q3ded:20261220-human-count-stock
+    image: ghcr.io/doszoner/q3ded:20261220-map-bots-stock
     container_name: q3ded-ffa
     network_mode: host
     restart: unless-stopped
@@ -75,7 +75,7 @@ docker run -d --name q3ded-ffa \
   -e MODE=ffa -e MAP=q3dm17 \
   -e MAXCLIENTS=6 -e TIMELIMIT=20 -e FRAGLIMIT=30 \
   -v q3run:/data/run -v q3home:/data/home \
-  ghcr.io/doszoner/q3ded:20261220-human-count-stock
+  ghcr.io/doszoner/q3ded:20261220-map-bots-stock
 ```
 
 </details>
@@ -91,7 +91,7 @@ To switch modes, take `MODE`, `MAP` and `MAXCLIENTS` from one row below and edit
 | Team deathmatch  | `tdm`  | `q3dm6`      | `6`                |
 | Capture the flag | `ctf`  | `q3ctf1`     | `6`                |
 
-For CTF, also set `FRAGLIMIT: "0"` and `CAPTURELIMIT: "8"`. Bots are disabled.
+For CTF, also set `FRAGLIMIT: "0"` and `CAPTURELIMIT: "8"`. Bots are off by default. See [bots by map](#bots-by-map) to enable them on stock.
 
 [All settings](#environment-variables) · [Maps](#maps)
 
@@ -136,7 +136,7 @@ cid=$(docker inspect --type container -f '{{.Id}}' q3ded-ffa) &&
 Prepare your original `docker run` command with the new stock tag and the same two named volumes. Download the image and make a backup.
 
 ```bash
-docker pull ghcr.io/doszoner/q3ded:20261220-human-count-stock &&
+docker pull ghcr.io/doszoner/q3ded:20261220-map-bots-stock &&
   backup=$(mktemp -d ./q3ded-home.XXXXXXXX) &&
   docker stop -t 20 q3ded-ffa &&
   docker cp q3ded-ffa:/data/home/. "$backup/"
@@ -164,7 +164,7 @@ docker exec q3ded-ffa stat -c %y /data/run/status.json
 docker exec q3ded-ffa cat /data/run/status.json
 ```
 
-Wait for the map to load. Check that the status file is newer than the container start time and names the right map. The December stock manifest shows `profile=stock` and `browser_version=37`. The browser may load a newer client.
+Wait for the map to load. Check that the status file is newer than the container start time and names the right map. The stock manifest shows `profile=stock` and `browser_version=37`. The browser may load a newer client.
 
 - `onlineUsers` counts occupied slots, including bots.
 - `humanPlayers` counts people, including native UDP players. A numeric `0` means no people are connected. A missing field means the count is unknown. On an empty server both fields should be zero.
@@ -193,6 +193,7 @@ Set values under `environment:` in Compose or with `-e NAME=value` in `docker ru
 | `HOSTNAME`        | `NET_SERVER_NAME`       | Server name shown to players.                                                    |
 | `MODE`            | `ffa`                   | `ffa`, `duel`, `tdm`, `ctf`.                                                     |
 | `MAP`             | FFA: `q3dm17`, Duel: `ztn3tourney1`, TDM: `q3dm6`, CTF: `q3ctf1` | A packaged map name, without an extension. Case-sensitive.                       |
+| `Q3_BOTS` | `0` | `1` requires [assignments by map](#bots-by-map) in `/data/map-bots.txt`. |
 | `MAXCLIENTS`      | `8`, Duel: `2`          | Maximum connections, including spectators: 2–26.                                 |
 | `TIMELIMIT`       | `15`                    | Minutes from round start, even when the server is empty. `0` disables the limit. |
 | `FRAGLIMIT`       | `30`                    | Frags needed to end the match. `0` disables the limit.                           |
@@ -208,3 +209,11 @@ Numeric parameters take whole numbers.
 ## Maps
 
 List packaged maps with `docker exec q3ded-ffa cat /app/maps.txt`. Map names are case-sensitive. For CTF use a CTF map. With no map list the server starts on `MAP` or the mode default and repeats that map. The default list path is `/data/maplist.txt`, configurable with `Q3_MAPLIST`. When mounting a map list, remove `MAP` or set it to the first map. A mismatch prevents startup. A list with one map repeats that map. A list with two or more maps enables rotation. The server starts with the first map and returns to it after a container restart. See the [rotation recipe](https://github.com/doszoner/q3-dedicated-handbook/blob/main/recipes/rotation.md).
+
+## Bots by map
+
+The previous `20261220-human-count-stock` image ignores `Q3_BOTS`. The [stock recipe and Compose example](https://github.com/doszoner/q3-dedicated-handbook/blob/main/recipes/stock-bots.md) use the stock image shown above. Keep your Compose project and volumes. The example above lacks an interactive console. Enable `stdin_open: true` and `tty: true` on service `q3ded` before recreating it if you want to use `docker attach q3ded-ffa`.
+
+Set `Q3_BOTS: "1"`, mount `./map-bots.txt:/data/map-bots.txt:ro` and add a line such as `q3dm17 Sarge Visor` for FFA. Rotation still uses `maplist.txt`. A map without a line gets no bots. In Duel, reserve at least three public slots and assign one bot. A second human takes priority even while loading or spectating. Recreate the container for changes to mode, capacity, reserved slots or assignments. Check the actual image ID, then run `mapbots` and `status` in the server console. Detach with Ctrl-P then Ctrl-Q.
+
+For Chronic, use the image’s `prepare-bots.py` and the assignment `chronic eminem dre`. Keep the original archive outside the maps directory. If a compatible map is already installed, mount only the prepared public and private bot directories. Built-in bots need no new browser downloads. For custom models the site owner still needs to release a compatible web client. Older clients may reject the model package. Check permission to process and distribute the assets. The image includes no third-party bot pack. To disable, set `Q3_BOTS: "0"`, remove bot mounts and recreate with the same volumes.
